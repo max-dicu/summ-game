@@ -1658,6 +1658,8 @@
   // Spielfigur: kleiner Zombie-Knirps, der auf einem Huhn reitet
   function drawBee() {
     const dead = state === 'over';
+    const SK = Object.assign({ legs: '#e8a317', tail: '#f2f2ee', body: '#fbfbf7', comb: '#e0322b', beak: '#f2a516', wing: '#e6e3d8', pants: '#5b4a7a', skin: '#7fae5a', shirt: '#b5652e', patch: '#d9a35c', head: '#86b860', hair: '#3b2d22', stitch: '#3d5a2a' }, (window.summSkin && window.summSkin.pal) || {});
+    if (window.summSkin && window.summSkin.trail) window.summSkin.trail(ctx, bee, time, dead);
     ctx.save();
     ctx.translate(bee.x, bee.y);
     ctx.rotate(bee.rot * 0.8);
@@ -1666,7 +1668,7 @@
 
     // --- Huhn ---
     // Beine
-    ctx.strokeStyle = '#e8a317';
+    ctx.strokeStyle = SK.legs;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(-3, 16); ctx.lineTo(-5, 22); ctx.lineTo(-1, 22);
@@ -1674,7 +1676,7 @@
     ctx.stroke();
 
     // Schwanzfedern
-    ctx.fillStyle = '#f2f2ee';
+    ctx.fillStyle = SK.tail;
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1690,7 +1692,7 @@
     // Körper
     ctx.beginPath();
     ctx.ellipse(0, 6, 17, 12, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#fbfbf7';
+    ctx.fillStyle = SK.body;
     ctx.fill();
     ctx.stroke();
 
@@ -1700,20 +1702,20 @@
     ctx.fill();
     ctx.stroke();
     // Kamm
-    ctx.fillStyle = '#e0322b';
+    ctx.fillStyle = SK.comb;
     ctx.beginPath();
     ctx.arc(13, -12, 2.5, 0, Math.PI * 2);
     ctx.arc(16.5, -13, 2.5, 0, Math.PI * 2);
     ctx.fill();
     // Schnabel
-    ctx.fillStyle = '#f2a516';
+    ctx.fillStyle = SK.beak;
     ctx.beginPath();
     ctx.moveTo(21, -6); ctx.lineTo(28, -3); ctx.lineTo(21, -1);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     // Kehllappen
-    ctx.fillStyle = '#e0322b';
+    ctx.fillStyle = SK.comb;
     ctx.beginPath();
     ctx.ellipse(20, 2, 2, 3, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1738,7 +1740,7 @@
     ctx.rotate(-0.3 + flapA);
     ctx.beginPath();
     ctx.ellipse(-6, 0, 10, 6, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#e6e3d8';
+    ctx.fillStyle = SK.wing;
     ctx.fill();
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2;
@@ -1747,16 +1749,16 @@
 
     // --- Zombie-Knirps ---
     // Beine (hängen seitlich runter)
-    ctx.fillStyle = '#5b4a7a';
+    ctx.fillStyle = SK.pants;
     ctx.strokeStyle = outline;
     ctx.lineWidth = 1.5;
     ctx.fillRect(-1, -6, 6, 12);
     ctx.strokeRect(-1, -6, 6, 12);
-    ctx.fillStyle = '#7fae5a';
+    ctx.fillStyle = SK.skin;
     ctx.fillRect(0, 6, 5, 3);
 
     // Oberkörper: zerrissenes Hemd
-    ctx.fillStyle = '#b5652e';
+    ctx.fillStyle = SK.shirt;
     ctx.beginPath();
     ctx.moveTo(-7, -6);
     ctx.lineTo(-6, -20);
@@ -1769,7 +1771,7 @@
     ctx.fill();
     ctx.stroke();
     // Flicken
-    ctx.fillStyle = '#d9a35c';
+    ctx.fillStyle = SK.patch;
     ctx.fillRect(-4, -16, 4, 4);
 
     // Arme nach vorne gestreckt (typische Zombie-Pose)
@@ -1777,7 +1779,7 @@
     ctx.save();
     ctx.translate(3, -16);
     ctx.rotate(armWobble);
-    ctx.fillStyle = '#7fae5a';
+    ctx.fillStyle = SK.skin;
     ctx.fillRect(0, -2.5, 16, 5);
     ctx.strokeRect(0, -2.5, 16, 5);
     ctx.restore();
@@ -1785,11 +1787,11 @@
     // Kopf
     ctx.beginPath();
     ctx.arc(0, -29, 10, 0, Math.PI * 2);
-    ctx.fillStyle = '#86b860';
+    ctx.fillStyle = SK.head;
     ctx.fill();
     ctx.stroke();
     // Strubbelhaare
-    ctx.fillStyle = '#3b2d22';
+    ctx.fillStyle = SK.hair;
     ctx.beginPath();
     ctx.moveTo(-10, -31);
     ctx.lineTo(-8, -40);
@@ -1801,7 +1803,7 @@
     ctx.quadraticCurveTo(0, -37, -10, -31);
     ctx.fill();
     // Naht über der Stirn
-    ctx.strokeStyle = '#3d5a2a';
+    ctx.strokeStyle = SK.stitch;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(-7, -26); ctx.lineTo(-2, -27);
@@ -1838,6 +1840,7 @@
     ctx.fillStyle = '#fffbe0';
     ctx.fillRect(4, -25, 1.6, 1.8);
 
+    if (window.summSkin && window.summSkin.deco) { ctx.save(); window.summSkin.deco(ctx, time, dead); ctx.restore(); }
     ctx.restore();
   }
 
@@ -2819,6 +2822,7 @@
   }
   mpBtn.onclick = () => { ensureAudio(); showMenu(); };
   setInterval(() => { mpBtn.style.display = state === 'ready' && !MP.on ? 'block' : 'none'; }, 200);
+  window.summIsReady = () => state === 'ready' && !MP.on;
   window.addEventListener('beforeunload', () => { if (MP.on) mpSend({ t: 'bye' }); });
   function drawMpExtras() {
     drawMpHud();
