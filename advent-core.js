@@ -9,10 +9,10 @@
 
   function dayInfo() {
     const now = new Date(), m = now.getMonth(), d = now.getDate(), y = now.getFullYear();
-    if (TEST) return { today: 24, season: y, until: 0 };
-    if (m === 11) return { today: Math.min(24, d), season: y, until: 0 };
-    if (m === 0 && d <= 6) return { today: 24, season: y - 1, until: 0 };
-    let dec1 = new Date(y, 11, 1);
+    if (TEST) return { today: 24, season: y, until: 0, test: true };
+    if (m === 11 && d <= 24) return { today: d, season: y, until: 0 };
+    if (m === 11 || m === 0) return { today: 25, season: m === 0 ? y - 1 : y, until: 0, over: true };
+    const dec1 = new Date(y, 11, 1);
     return { today: 0, season: y, until: dec1 - now };
   }
 
@@ -56,6 +56,7 @@
 @keyframes adv-hop{50%{transform:translate(-50%,-3px)}}
 @keyframes adv-pulse{0%,100%{box-shadow:0 0 6px var(--adv-acc),0 6px 16px rgba(0,0,0,.6)}50%{box-shadow:0 0 26px 6px var(--adv-acc),0 6px 16px rgba(0,0,0,.6)}}
 .adv-door.locked .adv-flap{filter:saturate(.55) brightness(.7)}
+.adv-door.missed .adv-flap{filter:grayscale(1) brightness(.4)}
 .adv-door.shake{animation:adv-shake .4s}
 @keyframes adv-shake{20%,60%{transform:translateX(-5px) rotate(-2deg)}40%,80%{transform:translateX(5px) rotate(2deg)}}
 .adv-door:not(.locked):hover .adv-flap{transform:rotateY(-14deg)}
@@ -151,7 +152,8 @@
 
     function season() { const d = dayInfo(); if (st.season !== d.season) { st.season = d.season; st.opened = []; save(); } st.opened = st.opened || []; return d; }
     function isOpen(n) { season(); return st.opened.includes(n); }
-    function todayDoor() { const d = season(); let c = 0; for (let n = 1; n <= d.today; n++) if (!st.opened.includes(n)) c++; return c; }
+    function canOpen(n, d) { return !st.opened.includes(n) && (d.test ? true : n === d.today); }
+    function todayDoor() { const d = season(); let c = 0; for (let n = 1; n <= 24; n++) if (canOpen(n, d)) c++; return c; }
 
     let root = null, grid, fxC, fx, modal, toast, coinsEl, musicT = null, raf = 0, parts = [], prevFocus = null;
     const out = { open, close, button, todayDoor, refresh: () => { if (root) render(); updLaunchers(); } };
@@ -236,14 +238,15 @@
       const d = season(); coinsEl.textContent = coinsTxt();
       const sub = root.querySelector('.adv-sub'), cd = root.querySelector('.adv-cd');
       if (d.today === 0) { sub.textContent = cfg.waitText || 'Das erste Türchen öffnet sich am 1. Dezember!'; cd.innerHTML = '<div class="adv-count"><b>0<small>TAGE</small></b><b>0<small>STD</small></b><b>0<small>MIN</small></b><b>0<small>SEK</small></b></div>'; cdEl = cd; tickCountdown(); }
-      else { cdEl = null; cd.innerHTML = ''; const left = todayDoor(); sub.textContent = left ? (left === 1 ? (cfg.readyText || '🎁 Ein Türchen wartet auf dich!') : `🎁 ${left} Türchen warten auf dich!`) : (d.today >= 24 ? (cfg.doneText || '🎄 Frohe Weihnachten! Alle Türchen sind offen.') : (cfg.tomorrowText || '✔ Für heute alles geöffnet – komm morgen wieder!')); }
+      else if (d.over) { cdEl = null; cd.innerHTML = ''; sub.textContent = cfg.overText || '🎄 Der Adventskalender ist vorbei – frohe Weihnachten! Deine Belohnungen behältst du.'; }
+      else { cdEl = null; cd.innerHTML = ''; const left = todayDoor(); sub.textContent = left ? (d.test ? `🎁 TEST: ${left} Türchen offen` : `🎁 Heute ist der ${d.today}. Dezember – Türchen ${d.today} wartet auf dich!`) : (d.today >= 24 ? (cfg.doneText || '🎄 Frohe Weihnachten!') : (cfg.tomorrowText || '✔ Dein Türchen für heute ist offen – komm morgen wieder!')); }
       grid.innerHTML = '';
       order.forEach((n, idx) => {
         if (decoAt.includes(idx) && th.deco) { const dd = document.createElement('div'); dd.className = 'adv-deco'; dd.textContent = th.deco[decoAt.indexOf(idx) % th.deco.length]; dd.style.animationDelay = (-idx * .4) + 's'; grid.appendChild(dd); }
-        const r = cfg.rewards[n - 1], opened = st.opened.includes(n), ready = !opened && n <= d.today, locked = !opened && n > d.today;
-        const b = document.createElement('button'); b.className = 'adv-door' + (n === 24 ? ' big' : '') + (opened ? ' open' : '') + (ready ? ' ready' : '') + (locked ? ' locked' : '');
-        b.setAttribute('aria-label', 'Türchen ' + n); if (ready) b.dataset.tag = n === d.today ? 'HEUTE!' : 'NACHHOLEN';
-        b.innerHTML = `<div class="adv-in"><i>${r.icon || (r.t === 'coins' ? (cfg.coinIcon || '🪙') : '🎁')}</i><small>${r.t === 'coins' ? '+' + r.n : esc(r.short || r.name)}</small></div><div class="adv-flap"><span class="adv-num">${n}</span>${locked ? '<span class="adv-lock">🔒</span>' : ''}</div>`;
+        const r = cfg.rewards[n - 1], opened = st.opened.includes(n), ready = canOpen(n, d), missed = !opened && !ready && n < d.today, locked = !opened && !ready && !missed;
+        const b = document.createElement('button'); b.className = 'adv-door' + (n === 24 ? ' big' : '') + (opened ? ' open' : '') + (ready ? ' ready' : '') + (locked ? ' locked' : '') + (missed ? ' locked missed' : '');
+        b.setAttribute('aria-label', 'Türchen ' + n); if (ready) b.dataset.tag = 'HEUTE!';
+        b.innerHTML = `<div class="adv-in"><i>${r.icon || (r.t === 'coins' ? (cfg.coinIcon || '🪙') : '🎁')}</i><small>${r.t === 'coins' ? '+' + r.n : esc(r.short || r.name)}</small></div><div class="adv-flap"><span class="adv-num">${n}</span>${locked ? '<span class="adv-lock">🔒</span>' : ''}${missed ? '<span class="adv-lock">✖</span>' : ''}</div>`;
         b.onclick = () => doorClick(n, b);
         grid.appendChild(b);
       });
@@ -261,7 +264,8 @@
     function doorClick(n, el) {
       const d = season();
       if (st.opened.includes(n)) { showReward(n, false); return; }
-      if (n > d.today) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); SND.lock(); const days = d.today === 0 ? Math.ceil(d.until / 864e5) + n - 1 : n - d.today; say(`🔒 Türchen ${n} öffnet sich am ${n}. Dezember` + (days > 0 ? ` – noch ${days} ${days === 1 ? 'Tag' : 'Tage'}.` : '.')); return; }
+      if (!canOpen(n, d) && (n < d.today || d.over)) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); SND.lock(); say(`✖ Türchen ${n} gab es nur am ${n}. Dezember.`); return; }
+      if (!canOpen(n, d)) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); SND.lock(); const days = d.today === 0 ? Math.ceil(d.until / 864e5) + n - 1 : n - d.today; say(`🔒 Türchen ${n} öffnet sich am ${n}. Dezember` + (days > 0 ? ` – noch ${days} ${days === 1 ? 'Tag' : 'Tage'}.` : '.')); return; }
       // öffnen
       st.opened.push(n); save(); SND.creak(); el.classList.remove('ready'); el.classList.add('open');
       const r = el.getBoundingClientRect(); setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 2, n === 24 ? 160 : 70, n === 24), 250);
