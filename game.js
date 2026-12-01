@@ -1213,6 +1213,31 @@
   //  ZEICHNEN
   // =====================================================================
   // Treppenförmige (blockige) Hügel
+  // ---------- Jahreszeit ----------
+  const SEAS = (() => { const d = new Date(), m = d.getMonth(); return { snow: m >= 10 || m <= 1, xmas: m === 11 && d.getDate() <= 26 }; })();
+  const FLAKES = Array.from({ length: 70 }, () => ({ x: Math.random() * 400, y: Math.random() * 600, v: 25 + Math.random() * 45, s: Math.random() < 0.3 ? 4 : 2 }));
+  const LCOL = ['#ff3b3b', '#ffd23a', '#3bff7a', '#3ba8ff', '#ff6ae0'];
+  function drawXmasTrees(baseY, offset) {
+    for (let i = 0; i < 6; i++) {
+      let x = ((i * 97 - offset * 0.8) % 560 + 560) % 560 - 80, y = baseY;
+      ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x + 14, y - 10, 8, 10);
+      ctx.fillStyle = '#1f6a3a';
+      for (let k = 0; k < 4; k++) ctx.fillRect(x + 18 - (16 - k * 4), y - 16 - k * 11, (16 - k * 4) * 2, 12);
+      ctx.fillStyle = '#fff'; for (let k = 0; k < 4; k++) ctx.fillRect(x + 18 - (16 - k * 4), y - 16 - k * 11, (16 - k * 4) * 2, 3);
+      if (SEAS.xmas) { for (let k = 0; k < 7; k++) { ctx.fillStyle = LCOL[(k + i + Math.floor(time * 3)) % LCOL.length]; ctx.fillRect(x + 6 + (k * 7) % 24, y - 20 - (k * 9) % 36, 3, 3); } ctx.fillStyle = '#ffe14d'; ctx.fillRect(x + 15, y - 55, 6, 6); }
+    }
+  }
+  function drawSeasonFront() {
+    if (!SEAS.snow) return;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (const p of FLAKES) { p.y += p.v * 0.016; p.x += Math.sin(time + p.v) * 0.3 - 0.4; if (p.y > H) { p.y = -4; p.x = Math.random() * W; } if (p.x < -4) p.x = W; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
+    if (SEAS.xmas) {
+      // Lichterkette oben
+      ctx.strokeStyle = '#1a3a1a'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let x = 0; x <= W; x += 10) ctx.lineTo(x, 10 + Math.abs(Math.sin(x / 80 * Math.PI)) * 18); ctx.stroke();
+      for (let x = 20, k = 0; x < W; x += 40, k++) { const y = 10 + Math.abs(Math.sin(x / 80 * Math.PI)) * 18; const on = (k + Math.floor(time * 2)) % 3 !== 0; ctx.fillStyle = on ? LCOL[k % LCOL.length] : '#333'; ctx.fillRect(x - 4, y + 2, 8, 10); if (on) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x - 7, y - 1, 14, 16); } }
+    }
+  }
   function drawBlockHills(baseY, amp, freq, color, offset, step = 12) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -1253,8 +1278,9 @@
         ctx.fillRect(x, y, s * 7, s * 2);
         ctx.fillRect(x + s * 2, y - s, s * 3, s);
       }
-      drawBlockHills(H - GROUND_H - 40, 60, 0.6, '#8fc77a', hillX * 0.5);
-      drawBlockHills(H - GROUND_H - 8, 40, 1.1, '#6fae58', hillX);
+      if (SEAS.snow) { drawBlockHills(H - GROUND_H - 46, 60, 0.6, '#f4f8ff', hillX * 0.5); drawBlockHills(H - GROUND_H - 28, 60, 0.6, '#b8c8d8', hillX * 0.5); drawXmasTrees(H - GROUND_H - 22, hillX); drawBlockHills(H - GROUND_H - 14, 40, 1.1, '#ffffff', hillX); drawBlockHills(H - GROUND_H + 2, 40, 1.1, '#cfe0ea', hillX); }
+      else { drawBlockHills(H - GROUND_H - 40, 60, 0.6, '#8fc77a', hillX * 0.5);
+      drawBlockHills(H - GROUND_H - 8, 40, 1.1, '#6fae58', hillX); }
     } else if (world === 'fire') {
       skyGradient(['#1a0303', '#4a0b06', '#8a2108']);
       // Lava-Glühen am Horizont
@@ -1491,6 +1517,7 @@
       ctx.fillStyle = `rgba(255,110,0,${0.15 + Math.sin(time * 2) * 0.05})`;
       ctx.fillRect(0, y, W, GROUND_H);
     }
+    if (SEAS.snow && world === 'over') { ctx.fillStyle = '#f4f8ff'; ctx.fillRect(0, y - 2, W, 10); ctx.fillStyle = '#ffffff'; for (let x = -((groundX * 1) % 24); x < W; x += 24) ctx.fillRect(Math.round(x), y - 5, 12, 4); }
     if (hole) drawHole(y);
   }
 
@@ -2587,6 +2614,7 @@
     } else drawGround();
     if (!(MP.invT > 0 && Math.floor(time * 10) % 2)) drawBee();
     if (boss && boss.mindK > 0.02 && boss.headX !== undefined) drawMindControl();
+    drawSeasonFront();
     drawUI();
     drawMpExtras();
 
