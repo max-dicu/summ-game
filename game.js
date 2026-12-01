@@ -39,6 +39,11 @@
   const crazy = () => Math.min(bossLook, 8);
 
   // Daniel (reitet auf einem Capybara) wird mit jedem Mal stärker – bleibt auch nach Neustart
+  let walrusLook = 0;
+  try { walrusLook = Number(localStorage.getItem('summ-walrus-look')) || 0; } catch (e) {}
+  const saveWalrusLook = () => { try { localStorage.setItem('summ-walrus-look', String(walrusLook)); } catch (e) {} };
+  const WALRUS_FAREWELLS = ['Blubb! Ich komme wieder!', 'Mein Plüsch ist nass …', 'Das war nur ein Kuscheltest!', 'Ich hol meine Plüsch-Freunde!'];
+  const WALRUS_CHASE = ['Kuscheln!', 'Blubb blubb!', 'Ich bin weich, aber schnell!', 'Plüsch-Attacke!'];
   let danielLook = 0;
   try { danielLook = Number(localStorage.getItem('summ-daniel-look')) || 0; } catch (e) {}
   function saveDanielLook() {
@@ -64,11 +69,11 @@
   ];
   let lastFarewell = '';
   function pickFarewell(kind) {
-    const list = kind === 'daniel' ? DANIEL_FAREWELLS : FAREWELLS;
+    const list = kind === 'walross' ? WALRUS_FAREWELLS : kind === 'daniel' ? DANIEL_FAREWELLS : FAREWELLS;
     let line;
     do { line = list[Math.floor(Math.random() * list.length)]; } while (line === lastFarewell);
     lastFarewell = line;
-    return [line, kind === 'daniel' ? 'Daniel kommt wieder – noch stärker!' : 'Viktor kommt wieder – noch verrückter!'];
+    return [line, kind === 'walross' ? 'Das Plüsch-Walross kommt wieder – noch flauschiger!' : kind === 'daniel' ? 'Daniel kommt wieder – noch stärker!' : 'Viktor kommt wieder – noch verrückter!'];
   }
 
   function bossStage() {
@@ -681,9 +686,9 @@
   const RAINBOW = ['255,90,90', '255,170,60', '255,240,90', '110,230,110', '90,170,255', '190,120,255'];
   // bossLevel zählt die Bosse in diesem Spiel: gerade = Viktor, ungerade = Daniel
   const passage = () => PASSAGES[bossLevel % PASSAGES.length];
-  const bossKind = () => (bossLevel % 2 === 0 ? 'viktor' : 'daniel');
-  const bossName = (k) => (k === 'daniel' ? 'Daniel' : 'Viktor');
-  const bossStageNo = (k) => (k === 'daniel' ? danielLook : bossLook) + 1;
+  const bossKind = () => ['viktor', 'daniel', 'walross'][bossLevel % 3];
+  const bossName = (k) => (k === 'walross' ? 'Das Walross' : k === 'daniel' ? 'Daniel' : 'Viktor');
+  const bossStageNo = (k) => (k === 'walross' ? walrusLook : k === 'daniel' ? danielLook : bossLook) + 1;
 
   // Hintergrund-Partikel (Wolken / Glut / Sterne)
   const clouds = Array.from({ length: 5 }, (_, i) => ({
@@ -760,7 +765,7 @@
     const pending = cols.filter((c) => !c.passed).length;
     const pointNo = score + pending + 1;
     if (pointNo >= nextBossAt) {
-      const target = bossKind() === 'daniel' ? 'swamp' : 'fire'; // Viktor wartet in der Feuerwelt, Daniel im Capybara-Sumpf
+      const target = bossKind() === 'walross' ? 'water' : bossKind() === 'daniel' ? 'swamp' : 'fire'; // Viktor wartet in der Feuerwelt, Daniel im Capybara-Sumpf
       cols.push({ x, gapY: randomGapY(), passed: false, portal: true, toBoss: true, target, entered: false });
       spawnWorld = target;
       mode = 'toPortal';
@@ -900,7 +905,8 @@
     mode = 'cols';
     voidPortal = null;
     bossLevel++;
-    if (kind === 'daniel') { danielLook++; saveDanielLook(); }   // Daniel wird beim nächsten Mal noch stärker
+    if (kind === 'walross') { walrusLook++; saveWalrusLook(); }
+    else if (kind === 'daniel') { danielLook++; saveDanielLook(); }   // Daniel wird beim nächsten Mal noch stärker
     else { bossLook++; saveLook(); }                            // Viktor wird beim nächsten Mal noch verrückter
     nextBossAt = (Math.floor(score / BOSS_EVERY) + 1) * BOSS_EVERY;
     flash = 1;
@@ -950,7 +956,7 @@
   }
 
   // Höhe, in der der Boss am Boden läuft (Daniels Capybara hat die Füße 22 px unter seinem Mittelpunkt)
-  const bossGroundY = () => (boss && boss.kind === 'daniel') ? H - GROUND_H - 22 : H - GROUND_H - (58 * (1 + Math.min(bossLook, 10) * 0.06) + 19);
+  const bossGroundY = () => (boss && (boss.kind === 'daniel' || boss.kind === 'walross')) ? H - GROUND_H - 22 : H - GROUND_H - (58 * (1 + Math.min(bossLook, 10) * 0.06) + 19);
 
   function spawnLaser() {
     const top = 28, bottom = H - GROUND_H - 28;
@@ -999,7 +1005,7 @@
           } else if (lasers.length === 0) {
             b.phase = 'swap';
             b.vx = 0;
-            b.say = [b.kind === 'daniel' ? 'Capy, hinterher!' : 'Jetzt krieg ich dich!'];
+            b.say = [b.kind === 'walross' ? 'Plüsch-Rutschpartie!' : b.kind === 'daniel' ? 'Capy, hinterher!' : 'Jetzt krieg ich dich!'];
             b.scream = true;
             b.sayT = 1.6;
             sfx.warn();
@@ -1026,7 +1032,7 @@
       b.y = H - GROUND_H - 24 + Math.sin(time * 14) * 2;
       b.talkT -= dt;
       if (b.talkT <= 0) {
-        const lines = b.kind === 'daniel' ? DANIEL_CHASE : CHASE_LINES;
+        const lines = b.kind === 'walross' ? WALRUS_CHASE : b.kind === 'daniel' ? DANIEL_CHASE : CHASE_LINES;
         b.say = [lines[Math.floor(Math.random() * lines.length)]];
         b.scream = true;
         b.sayT = 1.5;
@@ -1169,7 +1175,7 @@
         cameoT -= dt;
         if (cameoT <= 0) {
           // pro Welt abwechselnd: 1. Welt Viktor auf seinem JOYOR, 2. Welt nur Daniel auf seinem Capybara, 3. wieder Viktor …
-          const kind = bossLevel % 2 === 0 ? 'viktor' : 'daniel';
+          const kind = bossLevel % 3 === 1 ? 'daniel' : 'viktor';
           cameo = { kind, x: -150, y: 150 + Math.random() * 110, baseY: 0, vx: kind === 'daniel' ? 190 : 210, t: 0, phase: 'ride', face: 1,
             leaving: 0, headGrow: 0, mindK: 0, say: null, sayT: 0, scream: false };
           if (kind === 'daniel') cameo.y = H - GROUND_H - 22;
@@ -1876,6 +1882,7 @@
   // Mit jedem Boss wird sein Hals länger und er wird verrückter.
   function drawBoss(b = boss) {
     if (b.kind === 'daniel') { drawDaniel(b); return; }
+    if (b.kind === 'walross') { drawWalrus(b); return; }
     const crawling = b.phase === 'chase';
     const st = bossStage();
     const c = crazy();
@@ -2115,6 +2122,44 @@
 
   // Daniel – muskulös, kleiner Kopf, rote Augen, „DANIEL“-Gürtel. Reitet auf einem Capybara.
   // Mit jeder Stufe werden seine Muskeln dicker und seine Wut-Aura größer.
+  // Das Plüsch-Walross: flauschig, Knopfaugen, rosa Bäckchen, Schleife, Stoßzähne – wird mit jeder Stufe größer
+  function drawWalrus(b) {
+    const lv = Math.min(walrusLook, 8), m = 1 + lv * 0.08;
+    const moving = b.phase !== 'lasers' || b.leaving > 0;
+    const wob = moving ? Math.sin(time * 12) * 4 : Math.sin(time * 3) * 2;
+    ctx.save(); ctx.translate(b.x, b.y + wob * .5); if (b.face > 0) ctx.scale(-1, 1); ctx.scale(m, m);
+    if (lv >= 1) { const r = 72 + lv * 5 + Math.sin(time * 6) * 4; const g = ctx.createRadialGradient(0, 0, 10, 0, 0, r); g.addColorStop(0, 'rgba(255,170,200,.35)'); g.addColorStop(1, 'rgba(255,170,200,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }
+    const FUR = '#9a7454', DARK = '#6a4a32', LIGHT = '#c8a888', OUT = '#3a2414';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 3;
+    // Schwanzflosse
+    ctx.fillStyle = DARK; ctx.beginPath(); ctx.ellipse(40, 14, 18, 8, .3 + Math.sin(time * 10) * .2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Körper
+    ctx.fillStyle = FUR; ctx.beginPath(); ctx.ellipse(8, 0, 44, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = LIGHT; ctx.beginPath(); ctx.ellipse(0, 12, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
+    // Plüsch-Strich + Naht
+    ctx.strokeStyle = 'rgba(60,35,20,.35)'; ctx.lineWidth = 1.5; for (let i = 0; i < 14; i++) { const a = i * .45; ctx.beginPath(); ctx.moveTo(8 + Math.cos(a) * 30, Math.sin(a) * 20); ctx.lineTo(8 + Math.cos(a) * 36, Math.sin(a) * 25); ctx.stroke(); }
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#5a3a22'; ctx.beginPath(); ctx.moveTo(8, -32); ctx.lineTo(8, 30); ctx.stroke(); ctx.setLineDash([]);
+    // Flossen
+    ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.fillStyle = DARK;
+    ctx.beginPath(); ctx.ellipse(-12, 28, 16, 6, -.4 + Math.sin(time * 12) * .3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Kopf
+    ctx.fillStyle = FUR; ctx.beginPath(); ctx.arc(-30, -14, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = LIGHT; ctx.beginPath(); ctx.ellipse(-44, -6, 16, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Stoßzähne
+    ctx.fillStyle = '#fff8ec'; for (const dx of [-49, -39]) { ctx.beginPath(); ctx.moveTo(dx - 3, 2); ctx.lineTo(dx + 3, 2); ctx.lineTo(dx, 22 + lv); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    // Barthaare
+    ctx.strokeStyle = '#f4ece0'; ctx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-52, -6 + i * 4); ctx.lineTo(-66, -9 + i * 6); ctx.stroke(); }
+    // Knopfaugen + Bäckchen
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-40, -22, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-39, -23.5, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,140,180,.7)'; ctx.beginPath(); ctx.ellipse(-26, -6, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    // Schleife
+    ctx.fillStyle = '#ff6a9a'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-26, -38); ctx.lineTo(-38, -46); ctx.lineTo(-38, -30); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-26, -38); ctx.lineTo(-14, -46); ctx.lineTo(-14, -30); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Etikett
+    ctx.fillStyle = '#fff'; ctx.fillRect(34, -8, 10, 12); ctx.strokeRect(34, -8, 10, 12);
+    ctx.restore();
+    if (b.say && b.sayT > 0 && !b.noLabel) { /* Sprechblase übernimmt das normale Boss-HUD */ }
+  }
+
   function drawDaniel(b) {
     const lv = Math.min(danielLook, 8);
     const m = 1 + lv * 0.06;
@@ -2371,6 +2416,22 @@
     for (const l of lasers) {
       const [ax, ay, bx, by] = laserEnds(l);
       ctx.lineCap = 'round';
+      if (l.style === 'walross') {
+        // das Walross wirft Fische (gleiche Form wie Laser)
+        ctx.save(); ctx.globalAlpha = l.charge < 1 ? 0.45 : 1;
+        const n = Math.max(2, Math.round(l.len / 34));
+        for (let i = 0; i < n; i++) {
+          const u = n === 1 ? .5 : i / (n - 1), x = ax + (bx - ax) * u, y = ay + (by - ay) * u;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(l.angle + Math.sin(time * 8 + i) * .2);
+          ctx.fillStyle = i % 2 ? '#7ab8d8' : '#9ad0e8'; ctx.strokeStyle = '#2a4a6a'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 15, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-22, -8); ctx.lineTo(-22, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(8, -2, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+        continue;
+      }
       if (l.style === 'daniel') {
         // Daniels Langhantel: Stange mit schweren Gewichten an beiden Enden
         if (l.charge < 1) {
@@ -2529,12 +2590,13 @@
       if (warnT > 0 && Math.floor(time * 6) % 2 === 0) {
         text('ACHTUNG!', W / 2, 200, 44, '#ff5c5c');
         const k = bossKind();
-        if (k === 'daniel') text(danielLook === 0 ? 'Daniel reitet heran ...' : `Daniel – Stufe ${danielLook + 1}! Noch stärker!`, W / 2, 245, 20);
+        if (k === 'walross') text(walrusLook === 0 ? 'Ein riesiges Plüsch-Walross rutscht heran ...' : `Plüsch-Walross – Stufe ${walrusLook + 1}! Noch flauschiger!`, W / 2, 245, 20);
+        else if (k === 'daniel') text(danielLook === 0 ? 'Daniel reitet heran ...' : `Daniel – Stufe ${danielLook + 1}! Noch stärker!`, W / 2, 245, 20);
         else text(bossLook === 0 ? 'Viktor naht...' : `Viktor – Stufe ${bossLook + 1}! Noch verrückter!`, W / 2, 245, 20);
       }
 
       if (boss) {
-        const dan = boss.kind === 'daniel';
+        const dan = boss.kind === 'daniel' || boss.kind === 'walross';
         text(`${bossName(boss.kind)} · Stufe ${bossStageNo(boss.kind)}`, W / 2, 102, 14, dan ? '#ff8a6a' : (bossStage().hair || '#ffd700'));
         if (boss.phase === 'lasers') {
           // Fortschritt: wie viele Laser noch kommen
@@ -2546,7 +2608,7 @@
           ctx.fillStyle = '#ff5c5c';
           ctx.fill();
           ctx.globalAlpha = 0.6 + Math.sin(time * 3) * 0.4;
-          text(dan ? 'Weiche den Hanteln aus!' : 'Weiche den Lasern aus!', W / 2, 160, 17, '#ffcf8a');
+          text(boss.kind === 'walross' ? 'Weiche den Fischen aus!' : dan ? 'Weiche den Hanteln aus!' : 'Weiche den Lasern aus!', W / 2, 160, 17, '#ffcf8a');
           ctx.globalAlpha = 1;
         } else {
           ctx.globalAlpha = 0.6 + Math.sin(time * 5) * 0.4;

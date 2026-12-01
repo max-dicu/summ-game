@@ -2,7 +2,9 @@
 // Viktors Flatter-Flug: Sprachen + Sprachwahl als bunte Pixel-Blöcke am Himmel
 (function () {
   if (!window.LangKit) return;
-  const data = `Viktors|Viktor's|Viktor:|Виктор:|Viktor'un|Виктор:
+  const data = `Weiche den Fischen aus!|Dodge the fish!|Fereste-te de pesti!|Избягвай рибите!|Balıklardan kaç!|Уворачивайся от рыб!
+Das Walross|The Walrus|Morsa|Моржът|Mors|Морж
+Viktors|Viktor's|Viktor:|Виктор:|Viktor'un|Виктор:
 Flatter-Flug|Flutter Flight|Zbor Fâlfâit|Пърхащ полет|Çırpınan Uçuş|Порхающий полёт
 Tippen oder Leertaste|Tap or press Space|Atinge sau apasă Spațiu|Докосни или натисни Интервал|Dokun veya Boşluk'a bas|Нажми или пробел
 Tippen für neuen Versuch|Tap to try again|Atinge pentru o nouă încercare|Докосни за нов опит|Tekrar denemek için dokun|Нажми, чтобы попробовать снова
