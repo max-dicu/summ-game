@@ -7,3 +7,5 @@
 !.gitignore
 !advent-core.js
 !advent.js
+!lang-core.js
+!lang.js

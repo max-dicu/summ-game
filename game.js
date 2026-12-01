@@ -2488,6 +2488,7 @@
   }
 
   function text(str, x, y, size, fill = '#fff', stroke = '#3a2400', align = 'center') {
+    if (window.LANG) str = LANG.tr(String(str));
     ctx.font = `900 ${size}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
