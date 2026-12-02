@@ -152,7 +152,8 @@
 
     function season() { const d = dayInfo(); if (st.season !== d.season) { st.season = d.season; st.opened = []; save(); } st.opened = st.opened || []; return d; }
     function isOpen(n) { season(); return st.opened.includes(n); }
-    function canOpen(n, d) { return !st.opened.includes(n) && (d.test ? true : n === d.today); }
+    // vergangene Türchen kann man nachholen, zukünftige nicht
+    function canOpen(n, d) { return !st.opened.includes(n) && (d.test ? true : d.today > 0 && n <= d.today); }
     function todayDoor() { const d = season(); let c = 0; for (let n = 1; n <= 24; n++) if (canOpen(n, d)) c++; return c; }
 
     let root = null, grid, fxC, fx, modal, toast, coinsEl, musicT = null, raf = 0, parts = [], prevFocus = null;
@@ -239,7 +240,7 @@
       const sub = root.querySelector('.adv-sub'), cd = root.querySelector('.adv-cd');
       if (d.today === 0) { sub.textContent = cfg.waitText || 'Das erste Türchen öffnet sich am 1. Dezember!'; cd.innerHTML = '<div class="adv-count"><b>0<small>TAGE</small></b><b>0<small>STD</small></b><b>0<small>MIN</small></b><b>0<small>SEK</small></b></div>'; cdEl = cd; tickCountdown(); }
       else if (d.over) { cdEl = null; cd.innerHTML = ''; sub.textContent = cfg.overText || '🎄 Der Adventskalender ist vorbei – frohe Weihnachten! Deine Belohnungen behältst du.'; }
-      else { cdEl = null; cd.innerHTML = ''; const left = todayDoor(); sub.textContent = left ? (d.test ? `🎁 TEST: ${left} Türchen offen` : `🎁 Heute ist der ${d.today}. Dezember – Türchen ${d.today} wartet auf dich!`) : (d.today >= 24 ? (cfg.doneText || '🎄 Frohe Weihnachten!') : (cfg.tomorrowText || '✔ Dein Türchen für heute ist offen – komm morgen wieder!')); }
+      else { cdEl = null; cd.innerHTML = ''; const left = todayDoor(); sub.textContent = left ? (d.test ? `🎁 TEST: ${left} Türchen offen` : left > 1 ? `🎁 ${left} Türchen warten auf dich – verpasste kannst du nachholen!` : `🎁 Heute ist der ${Math.min(24, d.today)}. Dezember – ein Türchen wartet auf dich!`) : (d.today >= 24 ? (cfg.doneText || '🎄 Frohe Weihnachten!') : (cfg.tomorrowText || '✔ Dein Türchen für heute ist offen – komm morgen wieder!')); }
       grid.innerHTML = '';
       order.forEach((n, idx) => {
         if (decoAt.includes(idx) && th.deco) { const dd = document.createElement('div'); dd.className = 'adv-deco'; dd.textContent = th.deco[decoAt.indexOf(idx) % th.deco.length]; dd.style.animationDelay = (-idx * .4) + 's'; grid.appendChild(dd); }
