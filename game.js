@@ -710,6 +710,8 @@
   //       'bossIntro' (durchs Portal, warten bis Säulen weg), 'boss' (Kampf)
   let state, mode, bee, cols, score, groundX, hillX, overT, flash, flashColor, time = 0, newBest;
   let boss, stingers, pollen, shots, popups, nextBossAt, bossLevel, pollenT, warnT;
+  // Rekord-Durchbruch: alter Rekord zu Rundenbeginn, schon geknackt?, Konfetti, Animationszeit
+  let recBase = 0, recHit = true, recFx = [], recT = 0;
   let world, spawnWorld;
   let lasers = []; // Laser-Hindernisse, die der Boss erzeugt
   let hole = null;       // „Blockloch“ im Boden – der einzige Ausweg bei der Verfolgung
@@ -731,6 +733,7 @@
     flash = 0;
     flashColor = '255,255,255';
     newBest = false;
+    recBase = best; recHit = best <= 0 || score > best; recFx = []; recT = 0;
     boss = null;
     stingers = [];
     pollen = [];
@@ -815,7 +818,51 @@
 
   function addScore(n, x, y) {
     score += n;
+    if (!recHit && score > recBase) { recHit = true; celebrateRecord(); }
+    if (recHit && recBase > 0 && score > best) { best = score; newBest = true; saveBest(); }
     if (n > 1) popups.push({ text: `+${n}`, x, y, t: 0, size: 32 });
+  }
+
+  function celebrateRecord() {
+    recT = 3;
+    flash = 0.45; flashColor = '255,215,80';
+    sfx.win(); setTimeout(() => sfx.score(), 520);
+    const cols8 = ['#ffd23f', '#ff5c5c', '#5cd0ff', '#7dff7d', '#ff8cf0', '#ffffff'];
+    for (let i = 0; i < 80; i++) { const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 260; recFx.push({ x: bee.x, y: bee.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 12, c: cols8[i % cols8.length], t: 0, life: 1.4 + Math.random() * 1.2 }); }
+  }
+  function drawRecord() {
+    // Fortschrittsbalken oben (waagerechte Rekord-Linie) – nur wenn es einen alten Rekord gibt
+    if (recBase > 0 && (state === 'playing' || state === 'ready') && mode !== 'void') {
+      const k = Math.min(1, score / recBase), y = 4, blink = 0.55 + 0.45 * Math.sin(time * 8);
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(10, y, W - 20, 6);
+      ctx.fillStyle = recHit ? '#ffd23f' : '#fff4d6'; ctx.fillRect(10, y, (W - 20) * (recHit ? 1 : k), 6);
+      if (!recHit) { ctx.fillStyle = 'rgba(255,210,63,' + blink + ')'; ctx.fillRect(W - 14, y - 3, 4, 12); }
+      // Rekord-Tor: die Säule, mit der du den Rekord knackst, bekommt eine blinkende goldene Linie
+      if (!recHit && mode === 'cols') {
+        const need = recBase - score + 1, open = cols.filter((c) => !c.passed).sort((a, b) => a.x - b.x), c = open[need - 1];
+        if (c && c.x < W + 20) {
+          const x = c.x + COL_W + 3;
+          ctx.save(); ctx.globalAlpha = blink; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.setLineDash([12, 9]); ctx.lineDashOffset = -time * 40;
+          ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, H - GROUND_H); ctx.stroke(); ctx.setLineDash([]);
+          ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(40,20,0,.8)'; ctx.fillRect(x - 46, 16, 92, 24); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.strokeRect(x - 46, 16, 92, 24);
+          ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏆 REKORD ' + recBase, x, 28); ctx.restore();
+        }
+      }
+    }
+    // Durchbruch-Feier
+    for (const p of recFx) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore(); }
+    if (recT > 0) {
+      const e = 3 - recT, sc = e < 0.35 ? 0.4 + e / 0.35 * 0.8 : e < 0.55 ? 1.2 - (e - 0.35) : 1, al = Math.min(1, recT / 0.5);
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(W / 2, 175); ctx.scale(sc, sc); ctx.rotate(Math.sin(time * 9) * 0.04);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 40px sans-serif'; ctx.lineWidth = 7; ctx.strokeStyle = '#7a3c00'; ctx.strokeText('NEUER REKORD!', 0, 0);
+      ctx.fillStyle = Math.floor(time * 10) % 2 ? '#ffd23f' : '#fff4d6'; ctx.fillText('NEUER REKORD!', 0, 0);
+      ctx.font = 'bold 18px sans-serif'; ctx.lineWidth = 4; ctx.strokeText('alter Rekord: ' + recBase, 0, 36); ctx.fillStyle = '#fff'; ctx.fillText('alter Rekord: ' + recBase, 0, 36);
+      ctx.restore();
+      // Überraschung: das Walross saust mit Krone oben quer übers Bild
+      const wx = W + 60 - (e / 3) * (W + 140), wy = 92 + Math.sin(e * 7) * 10;
+      ctx.save(); ctx.globalAlpha = al; ctx.font = '44px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦭', wx, wy); ctx.font = '22px serif'; ctx.fillText('👑', wx + 4, wy - 30);
+      ctx.font = 'bold 14px sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText('WOOOW!', wx, wy + 32); ctx.fillText('WOOOW!', wx, wy + 32); ctx.restore();
+    }
   }
 
   function enterPortal(c) {
@@ -1059,6 +1106,9 @@
     flash = Math.max(0, flash - dt * 2);
     warnT = Math.max(0, warnT - dt);
     for (const p of popups) p.t += dt;
+    if (recT > 0) recT = Math.max(0, recT - dt);
+    for (const p of recFx) { p.t += dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; }
+    recFx = recFx.filter((p) => p.t < p.life);
     popups = popups.filter((p) => p.t < 1.5);
 
     const scrolling = state !== 'over' && mode !== 'fallHole';
@@ -2679,6 +2729,7 @@
     if (boss && boss.mindK > 0.02 && boss.headX !== undefined) drawMindControl();
     drawSeasonFront();
     drawUI();
+    drawRecord();
     drawMpExtras();
 
     if (flash > 0) {

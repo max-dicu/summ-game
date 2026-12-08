@@ -1,12 +1,12 @@
 'use strict';
-// Nur am 10.12.2026 (deutsche Zeit): „Alles Gute zum Geburtstag, Viktor!“ – Band oben + Konfetti beim Start
+// Jedes Jahr am 10.12. (deutsche Zeit): „Alles Gute zum Geburtstag, Viktor!“ – Band oben + Konfetti beim Start
 (function () {
   function today() {
     try { const o = {}; for (const p of new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date())) o[p.type] = +p.value; return o; }
     catch (e) { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }; }
   }
   const t = today();
-  if (!(/bdaytest/.test(location.search) || (t.year === 2026 && t.month === 12 && t.day === 10))) return;
+  if (!(/bdaytest/.test(location.search) || (t.month === 12 && t.day === 10))) return;
   function go() {
     const st = document.createElement('style');
     st.textContent = '#vbd{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:99990;pointer-events:none;padding:6px 18px;border-radius:999px;font:800 clamp(12px,2.6vw,20px) system-ui,Segoe UI,Arial,sans-serif;letter-spacing:.05em;color:#fff;white-space:nowrap;background:linear-gradient(90deg,#ff3a7a,#ffb020,#3ad08a,#3aa0ff,#c060ff,#ff3a7a);background-size:300% 100%;animation:vbdA 6s linear infinite;box-shadow:0 4px 18px rgba(0,0,0,.35);text-shadow:0 2px 2px rgba(0,0,0,.35)}' +
